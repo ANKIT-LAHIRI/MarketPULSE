@@ -1,0 +1,24 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install dependencies (without TensorFlow; tests use the fallback model)
+        run: |
+          grep -v '^tensorflow' requirements.txt > requirements-ci.txt
+          pip install -r requirements-ci.txt pytest ruff
+      - name: Lint
+        run: ruff check .
+      - name: Test
+        run: pytest -q

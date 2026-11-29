@@ -1,0 +1,38 @@
+# Full stack: Flask app + MySQL 8.
+#   docker compose up --build        then open http://localhost:8000
+services:
+  db:
+    image: mysql:8.0
+    environment:
+      MYSQL_DATABASE: marketpulse
+      MYSQL_USER: marketpulse
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-marketpulse}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-rootpass}
+    volumes:
+      - db-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  web:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      FLASK_SECRET_KEY: ${FLASK_SECRET_KEY:-change-me}
+      MYSQL_HOST: db
+      MYSQL_PORT: "3306"
+      MYSQL_USER: marketpulse
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-marketpulse}
+      MYSQL_DATABASE: marketpulse
+      NEWS_API_KEY: ${NEWS_API_KEY:-}
+    volumes:
+      - ./models:/app/models
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  db-data:

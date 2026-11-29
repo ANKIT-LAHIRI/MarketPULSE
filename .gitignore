@@ -10,3 +10,5 @@ models/*
 marketpulse_results.json
 gemini_sentiment_results.csv
 .ipynb_checkpoints/
+.ruff_cache/
+requirements-ci.txt
