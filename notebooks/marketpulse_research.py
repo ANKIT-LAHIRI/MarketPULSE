@@ -12,9 +12,9 @@ Why this is leakage-free
   * Early stopping uses the validation block, never the test block.
 
 Run in Google Colab (paste into one cell) or locally:
-    python marketpulse.py                       # MSFT, 3 LSTM seeds
-    python marketpulse.py --ticker TSLA --seeds 5
-    python marketpulse.py --no-lstm             # baselines only (fast)
+    python notebooks/marketpulse_research.py                    # MSFT, 3 LSTM seeds
+    python notebooks/marketpulse_research.py --ticker TSLA --seeds 5
+    python notebooks/marketpulse_research.py --no-lstm          # baselines only (fast)
 """
 
 import argparse
@@ -170,7 +170,6 @@ def score(y_true, y_pred) -> dict:
 # ----------------------------------------------------------------------
 def main(cfg: Config):
     table = build_table(load_prices(cfg))
-    live_row = len(table) - 1                                   # most recent day (no label yet)
     clean = table.dropna(subset=FEATURES)
     clean_idx = clean.index
     labelled = clean.dropna(subset=["Target"])
@@ -239,7 +238,9 @@ def main(cfg: Config):
         results["live_probability_up"] = float(model.predict(live_window, verbose=0)[0, 0])
 
     # ---- report
-    k_correct = lambda acc: int(round(acc * len(y_test)))
+    def k_correct(acc):
+        return int(round(acc * len(y_test)))
+
     print("\n========== RESULTS (copy everything below to Claude) ==========")
     print(f"Ticker {cfg.ticker} | features {FEATURES} | test {len(y_test)} days | "
           f"majority baseline {baseline:.1%}")

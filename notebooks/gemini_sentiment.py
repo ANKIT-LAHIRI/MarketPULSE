@@ -1,7 +1,10 @@
 # =====================================================================
 #  Gemini financial-headline sentiment benchmark  (Ankit Lahiri)
-#  Run in Google Colab: paste this whole file into ONE cell and run it.
+#  Run in Google Colab (paste into ONE cell) or locally:
+#      GEMINI_API_KEY=... python notebooks/gemini_sentiment.py
 #  You need a free Gemini API key: https://aistudio.google.com/apikey
+#  The key is read from the GEMINI_API_KEY environment variable, or asked
+#  for interactively, so it never ends up in the code or on GitHub.
 #
 #  What it does:
 #   1. Loads human-labelled financial news headlines (Twitter Financial
@@ -15,15 +18,12 @@
 #      (push this file to GitHub as evidence).
 # =====================================================================
 
-API_KEY = "PASTE_YOUR_KEY_HERE"   # <-- paste your Gemini key between the quotes (only place)
-
-import subprocess
-import sys
 import getpass
-
 import json
 import os
 import re
+import subprocess
+import sys
 import time
 
 import pandas as pd
@@ -97,8 +97,8 @@ class MockClient:
         def generate_content(self, model, contents, config=None):
             import random
             time.sleep(0.05)
-            lines = [l for l in contents.splitlines() if re.match(r"^\d+: ", l)]
-            out = [{"id": int(l.split(":")[0]), "sentiment": random.choice(CLASSES)} for l in lines]
+            lines = [ln for ln in contents.splitlines() if re.match(r"^\d+: ", ln)]
+            out = [{"id": int(ln.split(":")[0]), "sentiment": random.choice(CLASSES)} for ln in lines]
             usage = type("U", (), {"total_token_count": 40 * len(lines)})()
             return type("R", (), {"text": json.dumps(out), "usage_metadata": usage, "model_version": "mock"})()
 
@@ -115,7 +115,9 @@ def make_client():
         pip_install("google-genai")
         from google import genai
     from google.genai import types
-    key = API_KEY.strip()
+    key = os.environ.get("GEMINI_API_KEY", "").strip() or getpass.getpass("Gemini API key: ").strip()
+    if not key:
+        raise SystemExit("No Gemini API key provided.")
     config = types.GenerateContentConfig(response_mime_type="application/json", temperature=0)
     return genai.Client(api_key=key), config
 
@@ -172,7 +174,7 @@ sample, source = load_sample()
 print(f"Loaded {len(sample)} headlines ({sample['label'].value_counts().to_dict()}) from {source}")
 
 client, config = make_client()
-items = list(zip(sample.index, sample["text"]))
+items = list(zip(sample.index, sample["text"], strict=True))
 batches = [items[i:i + BATCH_SIZE] for i in range(0, len(items), BATCH_SIZE)]
 
 predictions, seconds_total, tokens_total, model_version = {}, 0.0, 0, None
