@@ -1,8 +1,5 @@
-"""MarketPULSE: Flask entry point and routes.
-
-Run:   flask --app app run --debug
-Demo without internet:  MARKETPULSE_MOCK=1 flask --app app run --debug
-"""
+# MarketPULSE Flask app
+# run: flask --app app run --debug   (MARKETPULSE_MOCK=1 for offline demo data)
 
 import logging
 import secrets
@@ -40,9 +37,9 @@ def create_app(overrides: dict | None = None) -> Flask:
     app.extensions["db"], app.extensions["predictor"] = db, predictor
     mock, ttl = app.config["MOCK_DATA"], app.config["CACHE_TTL"]
 
-    # ------------------------------------------------------------ security
+    # security
     hits: dict[str, deque] = defaultdict(deque)
-    last_logged: dict[tuple, float] = {}           # (ticker, model) -> time of last stored prediction
+    last_logged: dict[tuple, float] = {}  # (ticker, model) -> last time saved
 
     @app.before_request
     def before():
@@ -50,7 +47,8 @@ def create_app(overrides: dict | None = None) -> Flask:
         if "csrf" not in session:
             session["csrf"] = secrets.token_urlsafe(32)
 
-        if request.path.startswith("/api/"):                 # simple per-IP rate limit
+        # basic per-IP rate limit for the API
+        if request.path.startswith("/api/"):
             limit = app.config["RATE_LIMIT_PER_MIN"]
             now, q = time.time(), hits[request.remote_addr or "?"]
             while q and now - q[0] > 60:
@@ -97,7 +95,7 @@ def create_app(overrides: dict | None = None) -> Flask:
         except DataError as e:
             abort(400, description=str(e))
 
-    # --------------------------------------------------------------- pages
+    # pages
     @app.get("/")
     def index():
         return render_template("index.html")
@@ -138,7 +136,7 @@ def create_app(overrides: dict | None = None) -> Flask:
         if request.method == "POST":
             user = db.get_user_by_username(request.form.get("username", "").strip())
             if user and check_password_hash(user["password_hash"], request.form.get("password", "")):
-                session.clear()                                    # prevent session fixation
+                session.clear()  # new session on login
                 session["user_id"] = user["id"]
                 nxt = request.args.get("next", "")
                 return redirect(nxt if nxt.startswith("/") and not nxt.startswith("//") else url_for("dashboard"))
@@ -150,7 +148,7 @@ def create_app(overrides: dict | None = None) -> Flask:
         session.clear()
         return redirect(url_for("index"))
 
-    # ----------------------------------------------------------------- API
+    # API
     @app.get("/api/quote/<ticker>")
     def api_quote(ticker):
         return jsonify(get_quote(ticker_or_400(ticker), mock=mock, ttl=60))
@@ -168,7 +166,7 @@ def create_app(overrides: dict | None = None) -> Flask:
             try:
                 db.log_prediction(result)
                 last_logged[key] = now
-            except Exception:                                      # logging must never break a prediction
+            except Exception:
                 app.logger.exception("Could not store prediction")
         return jsonify(result)
 
@@ -215,7 +213,7 @@ def create_app(overrides: dict | None = None) -> Flask:
     @login_required
     def api_add_favourite():
         t = ticker_or_400((request.get_json(silent=True) or {}).get("ticker", ""))
-        get_quote(t, mock=mock, ttl=60)                             # reject tickers with no data
+        get_quote(t, mock=mock, ttl=60)  # raises if the ticker has no data
         added = db.add_favourite(g.user["id"], t)
         return jsonify(ticker=t, added=added), 201 if added else 200
 
@@ -249,7 +247,7 @@ def create_app(overrides: dict | None = None) -> Flask:
     def healthz():
         return jsonify(status="ok", model=predictor.model_name, mock_data=mock)
 
-    # -------------------------------------------------------------- errors
+    # errors
     @app.errorhandler(DataError)
     def data_error(e):
         return jsonify(error=str(e)), 404

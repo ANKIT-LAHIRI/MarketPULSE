@@ -1,4 +1,4 @@
-"""LSTM definition plus save/load of the model, scaler and metadata."""
+"""LSTM model + saving/loading."""
 
 import json
 import pickle
@@ -40,7 +40,7 @@ def save_artifacts(model, scaler, meta: dict, model_path: str, scaler_path: str)
 
 
 def read_meta(model_path: str) -> dict | None:
-    """Training report saved next to the model (no TensorFlow needed)."""
+    # report json written by train.py
     path = meta_path(model_path)
     if not path.exists():
         return None
@@ -51,7 +51,6 @@ def read_meta(model_path: str) -> dict | None:
 
 
 def load_artifacts(model_path: str, scaler_path: str):
-    """Returns (model, scaler, meta) or raises FileNotFoundError / ImportError."""
     if not (Path(model_path).exists() and Path(scaler_path).exists()):
         raise FileNotFoundError("Trained model not found. Run: python train.py")
     from tensorflow.keras.models import load_model

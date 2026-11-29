@@ -1,4 +1,4 @@
-"""Alert rule engine: price breakouts, trend reversals, high volatility."""
+"""Alert rules: breakouts, MACD crossovers, volatility spikes."""
 
 import numpy as np
 import pandas as pd
@@ -6,7 +6,6 @@ from ta.trend import MACD
 
 
 def evaluate(ticker: str, prices: pd.DataFrame, lookback: int = 20) -> list[dict]:
-    """Return the alerts that fire on the most recent trading day."""
     alerts = []
     if len(prices) < max(lookback + 2, 60):
         return alerts

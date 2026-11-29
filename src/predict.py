@@ -1,10 +1,5 @@
-"""Inference and Buy / Sell / Hold mapping.
-
-Uses the trained LSTM from train.py when it exists. If TensorFlow or the saved
-model is missing, it falls back to a per-ticker logistic regression trained
-chronologically on that ticker's own history, so the app still works, and the
-response says which model produced the number.
-"""
+"""Predictions. Uses the LSTM from train.py if it exists, otherwise falls back
+to a logistic regression trained on the ticker's own history."""
 
 import logging
 import threading
@@ -35,7 +30,6 @@ class Predictor:
         self._loaded = False
         self._lock = threading.Lock()
 
-    # ------------------------------------------------------------ loading
     def _load_lstm(self):
         with self._lock:
             if self._loaded:
@@ -56,7 +50,6 @@ class Predictor:
     def model_name(self) -> str:
         return "Stacked LSTM" if self._load_lstm() else "Logistic regression (fallback)"
 
-    # ---------------------------------------------------------- inference
     def _lstm_probability(self, clean):
         model, scaler, _ = self._lstm
         x = scaler.transform(clean[FEATURES].values)
@@ -70,7 +63,7 @@ class Predictor:
         labelled = clean.dropna(subset=["Target"])
         if len(labelled) < 120:
             raise ValueError("Not enough history to make a prediction.")
-        cut = int(len(labelled) * 0.8)                   # chronological; scaler fit on train only
+        cut = int(len(labelled) * 0.8)  # first 80% for training, in time order
         scaler = MinMaxScaler().fit(labelled[FEATURES].values[:cut])
         clf = LogisticRegression(max_iter=1000)
         clf.fit(scaler.transform(labelled[FEATURES].values[:cut]), labelled["Target"].values[:cut].astype(int))
@@ -101,7 +94,7 @@ class Predictor:
             "probability_up": round(prob, 4),
             "direction": direction,
             "recommendation": to_signal(prob, self.buy, self.sell),
-            "confidence": round(abs(prob - 0.5) * 2, 4),   # 0 = coin flip, 1 = certain
+            "confidence": round(abs(prob - 0.5) * 2, 4),  # 0 = coin flip, 1 = certain
             "model": name,
             "disclaimer": "Statistical estimate, barely above chance. Not investment advice.",
         }

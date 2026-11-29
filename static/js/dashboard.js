@@ -23,7 +23,7 @@
     tbody.appendChild(tr);
   }
 
-  // ------------------------------------------------------------- charts
+  // charts
   function drawCharts(h) {
     if (typeof Chart === "undefined") return;
     const line = (label, data, color, extra = {}) => ({
@@ -52,7 +52,7 @@
     });
   }
 
-  // ------------------------------------------------------------ loading
+  // loading
   async function loadHistory() {
     if (!ticker) return;
     try { drawCharts(await MP.api(`/api/history/${encodeURIComponent(ticker)}?period=${period}`)); }
@@ -234,7 +234,7 @@
     }
   }
 
-  // ------------------------------------------------------------- events
+  // events
   $("search-form").addEventListener("submit", (e) => {
     e.preventDefault();
     const t = MP.cleanTicker($("ticker-input").value);

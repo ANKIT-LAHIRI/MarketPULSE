@@ -1,4 +1,4 @@
-"""Application settings, read from environment variables (and .env if present)."""
+"""Settings from environment variables / .env"""
 
 import os
 import secrets
@@ -7,7 +7,7 @@ from pathlib import Path
 try:
     from dotenv import load_dotenv
     load_dotenv()
-except ImportError:  # python-dotenv is optional
+except ImportError:
     pass
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -18,7 +18,7 @@ def _bool(name: str, default: bool = False) -> bool:
 
 
 def database_url() -> str:
-    """MySQL when MYSQL_HOST is set, otherwise a local SQLite file (zero setup)."""
+    # MySQL if MYSQL_HOST is set, otherwise a local SQLite file
     if os.getenv("DATABASE_URL"):
         return os.environ["DATABASE_URL"]
     host = os.getenv("MYSQL_HOST")
@@ -40,15 +40,15 @@ class Config:
     SEQ_LENGTH = int(os.getenv("SEQ_LENGTH", 60))
 
     NEWS_API_KEY = os.getenv("NEWS_API_KEY", "")
-    MOCK_DATA = _bool("MARKETPULSE_MOCK")          # synthetic prices: offline demo and tests
-    CACHE_TTL = int(os.getenv("CACHE_TTL", 300))   # seconds to cache market data
+    MOCK_DATA = _bool("MARKETPULSE_MOCK")  # fake prices for offline demo / tests
+    CACHE_TTL = int(os.getenv("CACHE_TTL", 300))
 
     BUY_THRESHOLD = float(os.getenv("BUY_THRESHOLD", 0.55))
     SELL_THRESHOLD = float(os.getenv("SELL_THRESHOLD", 0.45))
     RATE_LIMIT_PER_MIN = int(os.getenv("RATE_LIMIT_PER_MIN", 60))
-    PREDICTION_LOG_INTERVAL = int(os.getenv("PREDICTION_LOG_INTERVAL", 900))  # store at most one per ticker per 15 min
+    PREDICTION_LOG_INTERVAL = int(os.getenv("PREDICTION_LOG_INTERVAL", 900))
 
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = "Lax"
-    SESSION_COOKIE_SECURE = _bool("SESSION_COOKIE_SECURE")  # set true behind HTTPS
+    SESSION_COOKIE_SECURE = _bool("SESSION_COOKIE_SECURE")  # true when using HTTPS
     TESTING = False

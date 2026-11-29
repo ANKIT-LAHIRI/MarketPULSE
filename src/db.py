@@ -1,4 +1,4 @@
-"""Database access layer (SQLAlchemy Core). MySQL in production, SQLite locally."""
+"""Database tables and queries (SQLAlchemy Core, works with MySQL or SQLite)."""
 
 from sqlalchemy import (Column, DateTime, Enum, Float, ForeignKey, Index, Integer, MetaData,
                         String, Table, UniqueConstraint, create_engine, delete, func, insert,
@@ -50,7 +50,7 @@ class Database:
 
     # ---------------------------------------------------------------- users
     def create_user(self, username: str, email: str | None, password_hash: str) -> int | None:
-        """Returns the new user id, or None if the username/email is taken."""
+        # returns None if username/email already exists
         try:
             with self.engine.begin() as conn:
                 res = conn.execute(insert(users).values(
@@ -83,7 +83,7 @@ class Database:
                 conn.execute(insert(favourites).values(user_id=user_id, ticker=ticker))
             return True
         except IntegrityError:
-            return False  # already in the watchlist
+            return False  # already added
 
     def remove_favourite(self, user_id: int, ticker: str) -> bool:
         with self.engine.begin() as conn:

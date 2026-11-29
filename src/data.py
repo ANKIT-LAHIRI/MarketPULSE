@@ -1,4 +1,4 @@
-"""Market data ingestion (yfinance) with input validation and a small TTL cache."""
+"""Price and news data from yfinance / NewsAPI, with a small cache."""
 
 import re
 import threading
@@ -15,11 +15,10 @@ _lock = threading.Lock()
 
 
 class DataError(Exception):
-    """Raised when market data can't be fetched or the ticker is invalid."""
+    pass
 
 
 def clean_ticker(raw: str) -> str:
-    """Normalise and validate a ticker symbol (e.g. 'reliance.ns' -> 'RELIANCE.NS')."""
     ticker = (raw or "").strip().upper()
     if not TICKER_RE.match(ticker):
         raise DataError("Invalid ticker symbol.")
@@ -44,7 +43,7 @@ def clear_cache():
 
 
 def _mock_prices(ticker: str, days: int = 1500) -> pd.DataFrame:
-    """Deterministic synthetic OHLCV per ticker, for offline demos and tests."""
+    # random walk seeded by the ticker name, so each ticker always looks the same
     seed = sum(ord(c) for c in ticker)
     rng = np.random.default_rng(seed)
     close = (50 + seed % 200) * np.exp(np.cumsum(rng.normal(0.0003, 0.017, days)))
@@ -60,7 +59,6 @@ def _mock_prices(ticker: str, days: int = 1500) -> pd.DataFrame:
 
 
 def get_prices(ticker: str, period: str = "2y", mock: bool = False, ttl: int = 300) -> pd.DataFrame:
-    """Daily OHLCV, oldest first. Raises DataError on bad input or empty data."""
     ticker = clean_ticker(ticker)
     if period not in VALID_PERIODS:
         raise DataError(f"Period must be one of {sorted(VALID_PERIODS)}.")
@@ -73,9 +71,9 @@ def get_prices(ticker: str, period: str = "2y", mock: bool = False, ttl: int = 3
         try:
             df = yf.download(ticker, period=period, interval="1d", auto_adjust=True,
                              progress=False, threads=False)
-        except Exception as exc:  # network / upstream failures
+        except Exception as exc:
             raise DataError(f"Market data unavailable for {ticker}.") from exc
-        if isinstance(df.columns, pd.MultiIndex):     # newer yfinance: two header rows
+        if isinstance(df.columns, pd.MultiIndex):  # newer yfinance returns 2 header rows
             df.columns = df.columns.get_level_values(0)
         if df is None or df.empty:
             raise DataError(f"No price data found for {ticker}.")
@@ -85,7 +83,6 @@ def get_prices(ticker: str, period: str = "2y", mock: bool = False, ttl: int = 3
 
 
 def get_quote(ticker: str, mock: bool = False, ttl: int = 60) -> dict:
-    """Latest close, previous close and daily change, derived from recent daily bars."""
     df = get_prices(ticker, "1mo", mock=mock, ttl=ttl)
     if len(df) < 2:
         raise DataError(f"Not enough data for {ticker}.")
@@ -101,7 +98,7 @@ def get_quote(ticker: str, mock: bool = False, ttl: int = 60) -> dict:
 
 
 def _parse_yf_news(n: dict) -> dict:
-    """Handle both the old flat and the 2025+ nested yfinance news formats."""
+    # yfinance changed its news format in 2025, this handles both
     c = n.get("content", n)
     link = c.get("canonicalUrl")
     provider = c.get("provider")
@@ -114,7 +111,7 @@ def _parse_yf_news(n: dict) -> dict:
 
 
 def get_news(ticker: str | None, api_key: str = "", mock: bool = False, limit: int = 10) -> list[dict]:
-    """Headlines from NewsAPI when a key is set, otherwise from yfinance. Never raises."""
+    # NewsAPI if a key is set, otherwise yfinance. returns [] on any error
     query = clean_ticker(ticker) if ticker else "stock market"
     if mock:
         return [{"title": f"Demo mode: live {query} headlines appear here when "

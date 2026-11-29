@@ -1,10 +1,8 @@
-"""Train the stacked LSTM and save it for the Flask app.
+"""Train the LSTM and save model, scaler and test report to models/.
 
-    python train.py --ticker TSLA --start 2015-01-01 --end 2026-07-01
+python train.py --ticker TSLA --start 2015-01-01 --end 2026-07-01
 
-Writes models/lstm_model.keras, models/scaler.pkl and models/lstm_model.json.
-Leakage-free: chronological 70/10/20 split, scaler fitted on training rows only,
-early stopping on the validation block, test block touched once at the end.
+Split is chronological 70/10/20 and the scaler is fit on train rows only.
 """
 
 import argparse
@@ -78,7 +76,7 @@ def main():
     print(f"\n{ticker}: test accuracy {acc:.2%} | macro-F1 {f1:.3f} | "
           f"majority baseline {baseline:.2%} | test days {len(pred)}")
 
-    # Frictionless backtest on the test window: long when the model says UP, cash otherwise.
+    # simple backtest: hold the stock when the model says up, else cash (no costs)
     next_ret = labelled["Next_return"].values[rows["test"]]
     strategy = np.cumprod(1 + np.where(pred == 1, next_ret, 0.0)) - 1
     buy_hold = np.cumprod(1 + next_ret) - 1

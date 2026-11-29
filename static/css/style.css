@@ -186,9 +186,7 @@ body {
   background: #00a866;
 }
 
-/* =============================== */
-/* Flask app additions             */
-/* =============================== */
+/* ---- dashboard, auth and other pages ---- */
 
 body.app {
   height: auto;

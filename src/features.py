@@ -1,16 +1,14 @@
-"""Feature engineering shared by training and inference (one source of truth)."""
+"""Features used by both train.py and the app, so they always match."""
 
 import numpy as np
 import pandas as pd
 from ta.momentum import RSIIndicator, StochasticOscillator
 from ta.trend import MACD
 
-# Six stationary features; identical to notebooks/marketpulse_research.py
 FEATURES = ["Return", "Volume_chg", "HL_range", "RSI", "MACD_diff", "Stoch"]
 
 
 def build_table(prices: pd.DataFrame) -> pd.DataFrame:
-    """Features for every day plus the next-day target (NaN on the latest day)."""
     close = prices["Close"]
     t = pd.DataFrame(index=prices.index)
     t["Close"] = close
@@ -27,7 +25,7 @@ def build_table(prices: pd.DataFrame) -> pd.DataFrame:
 
 
 def indicators(prices: pd.DataFrame) -> pd.DataFrame:
-    """Chart-friendly indicators: close, SMA20/50, RSI, MACD line/signal."""
+    # for the dashboard charts
     close = prices["Close"]
     macd = MACD(close)
     return pd.DataFrame({
@@ -42,5 +40,5 @@ def indicators(prices: pd.DataFrame) -> pd.DataFrame:
 
 
 def make_windows(x: np.ndarray, rows: np.ndarray, seq: int) -> np.ndarray:
-    """One window per row t, covering rows [t-seq+1 .. t] (past data only)."""
+    # window for row t = rows t-seq+1 .. t (only past data)
     return np.stack([x[t - seq + 1: t + 1] for t in rows])

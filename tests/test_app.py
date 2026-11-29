@@ -1,7 +1,4 @@
-"""End-to-end tests on synthetic prices (no internet, no TensorFlow needed).
-
-    pytest -q
-"""
+# Tests run on synthetic prices, so no internet or TensorFlow needed.
 
 import os
 import re
@@ -43,7 +40,6 @@ def register(client, username="ankit", password="password123"):
     return r, csrf(client)          # the token rotates on login
 
 
-# ------------------------------------------------------------------ units
 def test_clean_ticker():
     assert clean_ticker(" reliance.ns ") == "RELIANCE.NS"
     for bad in ["", "AAPL; DROP TABLE", "<script>", "A" * 20]:
@@ -77,7 +73,6 @@ def test_alerts_return_well_formed_items():
         assert set(a) == {"ticker", "type", "severity", "message"}
 
 
-# ------------------------------------------------------------------- API
 def test_pages_and_headers(client):
     r = client.get("/")
     assert r.status_code == 200
