@@ -46,6 +46,7 @@ class Config:
     BUY_THRESHOLD = float(os.getenv("BUY_THRESHOLD", 0.55))
     SELL_THRESHOLD = float(os.getenv("SELL_THRESHOLD", 0.45))
     RATE_LIMIT_PER_MIN = int(os.getenv("RATE_LIMIT_PER_MIN", 60))
+    PREDICTION_LOG_INTERVAL = int(os.getenv("PREDICTION_LOG_INTERVAL", 900))  # store at most one per ticker per 15 min
 
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = "Lax"

@@ -100,12 +100,26 @@ def get_quote(ticker: str, mock: bool = False, ttl: int = 60) -> dict:
     }
 
 
+def _parse_yf_news(n: dict) -> dict:
+    """Handle both the old flat and the 2025+ nested yfinance news formats."""
+    c = n.get("content", n)
+    link = c.get("canonicalUrl")
+    provider = c.get("provider")
+    return {
+        "title": c.get("title"),
+        "publisher": provider.get("displayName") if isinstance(provider, dict) else c.get("publisher"),
+        "url": link.get("url") if isinstance(link, dict) else c.get("link"),
+        "published": c.get("pubDate") or c.get("providerPublishTime"),
+    }
+
+
 def get_news(ticker: str | None, api_key: str = "", mock: bool = False, limit: int = 10) -> list[dict]:
     """Headlines from NewsAPI when a key is set, otherwise from yfinance. Never raises."""
     query = clean_ticker(ticker) if ticker else "stock market"
     if mock:
-        return [{"title": f"{query}: sample headline {i + 1}", "publisher": "MarketPULSE demo",
-                 "url": "#", "published": None} for i in range(min(limit, 5))]
+        return [{"title": f"Demo mode: live {query} headlines appear here when "
+                          "MARKETPULSE_MOCK is off.",
+                 "publisher": "MarketPULSE", "url": "#", "published": None}]
 
     def load():
         items = []
@@ -122,11 +136,7 @@ def get_news(ticker: str | None, api_key: str = "", mock: bool = False, limit: i
             else:
                 import yfinance as yf
                 for n in (yf.Ticker(query if ticker else "^GSPC").news or [])[:limit]:
-                    c = n.get("content", n)  # yfinance changed its news schema in 2025
-                    url = (c.get("canonicalUrl") or {}).get("url") if isinstance(c.get("canonicalUrl"), dict) else c.get("link")
-                    items.append({"title": c.get("title"),
-                                  "publisher": (c.get("provider") or {}).get("displayName") if isinstance(c.get("provider"), dict) else c.get("publisher"),
-                                  "url": url, "published": c.get("pubDate") or c.get("providerPublishTime")})
+                    items.append(_parse_yf_news(n))
         except Exception:
             return []
         return [i for i in items if i.get("title")]

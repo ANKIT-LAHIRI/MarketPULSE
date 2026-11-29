@@ -19,6 +19,7 @@ from src.config import Config
 from src.data import DataError, clean_ticker, get_news, get_prices, get_quote
 from src.db import Database
 from src.features import indicators
+from src.model import read_meta
 from src.predict import Predictor
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -41,6 +42,7 @@ def create_app(overrides: dict | None = None) -> Flask:
 
     # ------------------------------------------------------------ security
     hits: dict[str, deque] = defaultdict(deque)
+    last_logged: dict[tuple, float] = {}           # (ticker, model) -> time of last stored prediction
 
     @app.before_request
     def before():
@@ -71,8 +73,8 @@ def create_app(overrides: dict | None = None) -> Flask:
         resp.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
         resp.headers.setdefault(
             "Content-Security-Policy",
-            "default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; "
-            "style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self'")
+            "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+            "img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'")
         return resp
 
     @app.context_processor
@@ -107,6 +109,8 @@ def create_app(overrides: dict | None = None) -> Flask:
 
     @app.route("/register", methods=["GET", "POST"])
     def register():
+        if g.user is not None:
+            return redirect(url_for("dashboard"))
         if request.method == "POST":
             username = request.form.get("username", "").strip()
             email = request.form.get("email", "").strip().lower()
@@ -129,6 +133,8 @@ def create_app(overrides: dict | None = None) -> Flask:
 
     @app.route("/login", methods=["GET", "POST"])
     def login():
+        if g.user is not None:
+            return redirect(url_for("dashboard"))
         if request.method == "POST":
             user = db.get_user_by_username(request.form.get("username", "").strip())
             if user and check_password_hash(user["password_hash"], request.form.get("password", "")):
@@ -157,10 +163,13 @@ def create_app(overrides: dict | None = None) -> Flask:
         except ValueError as e:
             return jsonify(error=str(e)), 422
         result["quote"] = get_quote(t, mock=mock, ttl=60)
-        try:
-            db.log_prediction(result)
-        except Exception:                                          # logging must never break a prediction
-            app.logger.exception("Could not store prediction")
+        key, now = (t, result["model"]), time.time()
+        if now - last_logged.get(key, 0) >= app.config["PREDICTION_LOG_INTERVAL"]:
+            try:
+                db.log_prediction(result)
+                last_logged[key] = now
+            except Exception:                                      # logging must never break a prediction
+                app.logger.exception("Could not store prediction")
         return jsonify(result)
 
     @app.get("/api/history/<ticker>")
@@ -226,6 +235,15 @@ def create_app(overrides: dict | None = None) -> Flask:
             except DataError:
                 continue
         return jsonify(out)
+
+    @app.get("/api/model")
+    def api_model():
+        meta = read_meta(app.config["MODEL_PATH"])
+        return jsonify(active_model=predictor.model_name, trained=meta is not None, report=meta)
+
+    @app.get("/favicon.ico")
+    def favicon():
+        return redirect(url_for("static", filename="favicon.svg"), code=301)
 
     @app.get("/healthz")
     def healthz():

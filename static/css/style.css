@@ -48,14 +48,19 @@ body {
 /* Hero with background image */
 .hero {
   height: 100vh;
-  background: url("https://images.unsplash.com/photo-1569025690938-a00729c9e1f9") center/cover no-repeat;
+  background:
+    radial-gradient(circle at 78% 30%, rgba(0, 245, 160, 0.18), transparent 45%),
+    radial-gradient(circle at 15% 85%, rgba(59, 130, 246, 0.22), transparent 50%),
+    linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px) 0 0 / 48px 48px,
+    linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px) 0 0 / 48px 48px,
+    linear-gradient(135deg, #061423 0%, #0b2236 55%, #08182a 100%);
   position: relative;
 }
 
 .overlay {
   position: absolute;
   inset: 0;
-  background: rgba(5, 20, 35, 0.7);
+  background: transparent;
 }
 
 /* Main Content */
@@ -276,3 +281,8 @@ td button { border: none; background: none; cursor: pointer; font-size: 16px; }
   .stats { grid-template-columns: repeat(2, 1fr); }
   .page { padding: 80px 16px 24px; }
 }
+
+.search-form input { min-width: 0; }
+.search-form input::placeholder { text-transform: none; }
+.search-form button { flex-shrink: 0; }
+button:disabled { opacity: 0.5; cursor: not-allowed; }

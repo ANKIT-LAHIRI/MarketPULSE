@@ -104,6 +104,7 @@ def test_quote_predict_history(client):
     h = client.get("/api/history/AAPL?period=3mo").get_json()
     assert len(h["dates"]) == len(h["close"]) == 66
 
+    client.get("/api/predict/AAPL")                    # repeat within 15 min is not stored again
     hist = client.get("/api/predictions/AAPL").get_json()
     assert len(hist) == 1 and hist[0]["ticker"] == "AAPL"
 
@@ -114,7 +115,7 @@ def test_invalid_ticker_is_400(client):
 
 
 def test_news(client):
-    assert len(client.get("/api/news?ticker=MSFT").get_json()) > 0
+    assert client.get("/api/news?ticker=MSFT").get_json()[0]["title"]
 
 
 def test_auth_and_watchlist_flow(client):
@@ -161,3 +162,14 @@ def test_open_redirect_blocked(client):
 
 def test_favourites_need_login(client):
     assert client.get("/api/favourites").status_code == 401
+
+
+def test_model_report_without_training(client):
+    body = client.get("/api/model").get_json()
+    assert body["trained"] is False and body["report"] is None
+    assert body["active_model"].startswith("Logistic")
+
+
+def test_logged_in_user_skips_login_page(client):
+    register(client)
+    assert client.get("/login").headers["Location"].endswith("/dashboard")

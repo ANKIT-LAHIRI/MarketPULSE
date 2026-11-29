@@ -11,7 +11,7 @@ import argparse
 import random
 
 import numpy as np
-from sklearn.metrics import accuracy_score, f1_score
+from sklearn.metrics import accuracy_score, confusion_matrix, f1_score
 from sklearn.preprocessing import MinMaxScaler
 
 from src.config import Config
@@ -78,10 +78,22 @@ def main():
     print(f"\n{ticker}: test accuracy {acc:.2%} | macro-F1 {f1:.3f} | "
           f"majority baseline {baseline:.2%} | test days {len(pred)}")
 
+    # Frictionless backtest on the test window: long when the model says UP, cash otherwise.
+    next_ret = labelled["Next_return"].values[rows["test"]]
+    strategy = np.cumprod(1 + np.where(pred == 1, next_ret, 0.0)) - 1
+    buy_hold = np.cumprod(1 + next_ret) - 1
+    print(f"Test-window return: LSTM long-or-cash {strategy[-1]:.1%} | buy and hold {buy_hold[-1]:.1%} "
+          "(no costs or slippage)")
+
     meta = {"ticker": ticker, "features": FEATURES, "seq_length": a.seq,
             "start": str(labelled.index[0].date()), "end": str(labelled.index[-1].date()),
+            "test_start": str(labelled.index[rows["test"][0]].date()),
             "test_accuracy": round(float(acc), 4), "test_macro_f1": round(float(f1), 4),
-            "majority_baseline": round(float(baseline), 4), "test_days": int(len(pred))}
+            "majority_baseline": round(float(baseline), 4), "test_days": int(len(pred)),
+            "confusion": confusion_matrix(Y["test"], pred, labels=[0, 1]).tolist(),
+            "backtest": {"dates": [str(d.date()) for d in labelled.index[rows["test"]]],
+                         "strategy": np.round(strategy, 5).tolist(),
+                         "buy_and_hold": np.round(buy_hold, 5).tolist()}}
     save_artifacts(model, scaler, meta, Config.MODEL_PATH, Config.SCALER_PATH)
     print(f"Saved model to {Config.MODEL_PATH} and scaler to {Config.SCALER_PATH}")
 

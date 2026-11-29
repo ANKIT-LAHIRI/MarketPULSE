@@ -33,6 +33,20 @@
       </section>
 
       <section class="card">
+        <h3>Model report</h3>
+        <p class="muted" id="model-summary">Loading…</p>
+        <div class="stats" id="model-stats" hidden>
+          <div class="stat"><div class="label">Test accuracy</div><div class="value" id="m-acc">—</div></div>
+          <div class="stat"><div class="label">Always-up baseline</div><div class="value" id="m-base">—</div></div>
+          <div class="stat"><div class="label">Macro-F1</div><div class="value" id="m-f1">—</div></div>
+          <div class="stat"><div class="label">Test days</div><div class="value" id="m-days">—</div></div>
+        </div>
+        <div class="chart-wrap" id="backtest-wrap" hidden><canvas id="backtest-chart"></canvas></div>
+        <p class="disclaimer" id="backtest-note" hidden>Backtest is frictionless: no fees, spread,
+          slippage or taxes, any of which would likely erase an edge this small.</p>
+      </section>
+
+      <section class="card">
         <h3>Prediction history</h3>
         <table>
           <thead><tr><th>Time</th><th>P(up)</th><th>Direction</th><th>Signal</th><th>Model</th></tr></thead>
@@ -65,7 +79,7 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='js/vendor/chart.umd.min.js') }}"></script>
 <script src="{{ url_for('static', filename='js/app.js') }}"></script>
 <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
 {% endblock %}

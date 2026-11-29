@@ -39,6 +39,17 @@ def save_artifacts(model, scaler, meta: dict, model_path: str, scaler_path: str)
         json.dump(meta, f, indent=2)
 
 
+def read_meta(model_path: str) -> dict | None:
+    """Training report saved next to the model (no TensorFlow needed)."""
+    path = meta_path(model_path)
+    if not path.exists():
+        return None
+    try:
+        return json.loads(path.read_text())
+    except (OSError, ValueError):
+        return None
+
+
 def load_artifacts(model_path: str, scaler_path: str):
     """Returns (model, scaler, meta) or raises FileNotFoundError / ImportError."""
     if not (Path(model_path).exists() and Path(scaler_path).exists()):

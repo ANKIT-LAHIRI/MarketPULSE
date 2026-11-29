@@ -192,6 +192,48 @@
     } catch (_) { list.replaceChildren(); }
   }
 
+  async function loadModelReport() {
+    try {
+      const m = await MP.api("/api/model");
+      const r = m.report;
+      if (!r) {
+        $("model-summary").textContent =
+          `Active model: ${m.active_model}. No trained LSTM yet; run "python train.py" to create one.`;
+        return;
+      }
+      $("model-summary").textContent =
+        `Active model: ${m.active_model}. Trained on ${r.ticker} (${r.start} to ${r.end}); ` +
+        `test window starts ${r.test_start || "—"}.`;
+      $("m-acc").textContent = MP.pct(r.test_accuracy, 2);
+      $("m-base").textContent = MP.pct(r.majority_baseline, 2);
+      $("m-f1").textContent = r.test_macro_f1 != null ? r.test_macro_f1.toFixed(3) : "—";
+      $("m-days").textContent = r.test_days;
+      $("model-stats").hidden = false;
+      if (r.backtest && typeof Chart !== "undefined") {
+        $("backtest-wrap").hidden = false;
+        $("backtest-note").hidden = false;
+        const pctData = (xs) => xs.map((v) => +(v * 100).toFixed(2));
+        new Chart($("backtest-chart"), {
+          type: "line",
+          data: {
+            labels: r.backtest.dates,
+            datasets: [
+              { label: "LSTM long-or-cash (%)", data: pctData(r.backtest.strategy), borderColor: "#00a866",
+                borderWidth: 2, pointRadius: 0 },
+              { label: "Buy and hold (%)", data: pctData(r.backtest.buy_and_hold), borderColor: "#64748b",
+                borderWidth: 1.6, pointRadius: 0 },
+            ],
+          },
+          options: { responsive: true, maintainAspectRatio: false, animation: false,
+                     interaction: { mode: "index", intersect: false },
+                     scales: { x: { ticks: { maxTicksLimit: 8 } } } },
+        });
+      }
+    } catch (_) {
+      $("model-summary").textContent = "Model report unavailable.";
+    }
+  }
+
   // ------------------------------------------------------------- events
   $("search-form").addEventListener("submit", (e) => {
     e.preventDefault();
@@ -222,4 +264,5 @@
   loadWatchlist();
   loadAlerts();
   loadNews();
+  loadModelReport();
 })();
