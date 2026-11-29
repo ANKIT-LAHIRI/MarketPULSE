@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}{{ "Sign up" if mode == "register" else "Log in" }} · MarketPULSE{% endblock %}
+
+{% block content %}
+<main class="page">
+  <div class="auth-card">
+    <h2>{{ "Create your account" if mode == "register" else "Welcome back" }}</h2>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}
+        <div class="flash {{ category }}">{{ message }}</div>
+      {% endfor %}
+    {% endwith %}
+
+    <form method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+      <label for="username">Username</label>
+      <input id="username" name="username" required minlength="3" maxlength="64"
+             value="{{ request.form.username or '' }}" autocomplete="username" />
+
+      {% if mode == "register" %}
+        <label for="email">Email (optional)</label>
+        <input id="email" name="email" type="email" maxlength="255"
+               value="{{ request.form.email or '' }}" autocomplete="email" />
+      {% endif %}
+
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" required
+             {% if mode == "register" %}minlength="8"{% endif %}
+             autocomplete="{{ 'new-password' if mode == 'register' else 'current-password' }}" />
+
+      <button class="predict-btn" type="submit">{{ "Sign up" if mode == "register" else "Log in" }}</button>
+    </form>
+
+    {% if mode == "register" %}
+      <p>Already have an account? <a href="{{ url_for('login') }}">Log in</a></p>
+    {% else %}
+      <p>New here? <a href="{{ url_for('register') }}">Create an account</a></p>
+    {% endif %}
+  </div>
+</main>
+{% endblock %}

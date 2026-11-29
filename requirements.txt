@@ -1,0 +1,14 @@
+flask>=3.0
+sqlalchemy>=2.0
+mysql-connector-python>=8.3
+python-dotenv>=1.0
+pandas>=2.0
+numpy>=1.24
+scikit-learn>=1.3
+yfinance>=0.2.50
+ta>=0.11
+requests>=2.31
+gunicorn>=22.0
+# Needed for the LSTM (train.py and LSTM inference). Without it the app
+# falls back to a per-ticker logistic regression and still runs.
+tensorflow>=2.15

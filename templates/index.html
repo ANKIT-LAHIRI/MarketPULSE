@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block body_class %}{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <div class="overlay"></div>
+
+  <div class="main">
+    <div class="branding">
+      <span class="tag">📈 STOCK MARKET PREDICTION</span>
+      <h1>Market<span>PULSE</span></h1>
+      <p class="subtitle">Real-time Stock Insights, Trends &amp; Alerts</p>
+      <p class="small">Predict tomorrow’s market <strong>before the bell rings</strong></p>
+    </div>
+
+    <div class="prediction-box">
+      <h2>Live Forecast</h2>
+      <form class="search-form" id="predict-form">
+        <input id="ticker-input" name="ticker" placeholder="e.g. AAPL, TSLA, RELIANCE.NS"
+               maxlength="15" autocomplete="off" required />
+        <button class="predict-btn" type="submit">Predict</button>
+      </form>
+
+      <p class="stock-name">Stock: <strong id="f-ticker">—</strong> <span class="muted" id="f-asof"></span></p>
+      <div class="forecast">
+        <div class="row"><span>Current Price</span><span id="f-price">—</span></div>
+        <div class="row"><span>Predicted Direction</span><span id="f-direction">—</span></div>
+        <div class="row"><span>Probability Up</span><span id="f-prob">—</span></div>
+        <div class="row"><span>Signal</span><span id="f-signal">—</span></div>
+      </div>
+      <p class="muted" id="f-model"></p>
+      <p class="error-text" id="f-error"></p>
+
+      {% if current_user %}
+        <button class="predict-btn" id="star-btn" type="button" disabled>☆ Add to watchlist</button>
+      {% else %}
+        <a class="muted" href="{{ url_for('register') }}">Sign up to save a watchlist and get alerts →</a>
+      {% endif %}
+      <p class="disclaimer">Next-day accuracy is barely above chance. Not investment advice.</p>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+<script src="{{ url_for('static', filename='js/home.js') }}"></script>
+{% endblock %}

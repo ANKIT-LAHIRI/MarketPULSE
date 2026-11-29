@@ -1,0 +1,12 @@
+.env
+venv/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.db
+models/*
+!models/.gitkeep
+marketpulse_results.json
+gemini_sentiment_results.csv
+.ipynb_checkpoints/

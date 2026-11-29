@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Dashboard · MarketPULSE{% endblock %}
+
+{% block content %}
+<main class="page">
+  <div class="grid">
+    <div>
+      <section class="card">
+        <form class="search-form" id="search-form">
+          <input id="ticker-input" placeholder="Search a ticker, e.g. MSFT" maxlength="15" autocomplete="off" required />
+          <button class="predict-btn" type="submit">Analyse</button>
+        </form>
+        <p class="error-text" id="error"></p>
+
+        <h3 id="title">Pick a stock from your watchlist or search one</h3>
+        <div class="stats">
+          <div class="stat"><div class="label">Price</div><div class="value" id="s-price">—</div></div>
+          <div class="stat"><div class="label">Change</div><div class="value" id="s-change">—</div></div>
+          <div class="stat"><div class="label">P(up tomorrow)</div><div class="value" id="s-prob">—</div></div>
+          <div class="stat"><div class="label">Signal</div><div class="value" id="s-signal">—</div></div>
+        </div>
+
+        <div class="periods" id="periods">
+          <button data-p="1mo">1M</button><button data-p="3mo">3M</button>
+          <button data-p="6mo" class="active">6M</button><button data-p="1y">1Y</button>
+          <button data-p="5y">5Y</button>
+        </div>
+        <div class="chart-wrap"><canvas id="price-chart"></canvas></div>
+        <div class="chart-wrap" style="height:140px"><canvas id="rsi-chart"></canvas></div>
+
+        <button class="predict-btn star-btn" id="star-btn" type="button" disabled>☆ Add to watchlist</button>
+        <p class="disclaimer" id="model-note">Next-day accuracy is barely above chance. Not investment advice.</p>
+      </section>
+
+      <section class="card">
+        <h3>Prediction history</h3>
+        <table>
+          <thead><tr><th>Time</th><th>P(up)</th><th>Direction</th><th>Signal</th><th>Model</th></tr></thead>
+          <tbody id="history-body"><tr><td colspan="5" class="muted">No stock selected.</td></tr></tbody>
+        </table>
+      </section>
+    </div>
+
+    <div>
+      <section class="card">
+        <h3>Watchlist</h3>
+        <table>
+          <thead><tr><th>Ticker</th><th>Price</th><th>Signal</th><th></th></tr></thead>
+          <tbody id="watchlist-body"><tr><td colspan="4" class="muted">Loading…</td></tr></tbody>
+        </table>
+      </section>
+
+      <section class="card">
+        <h3>Alerts</h3>
+        <ul class="alert-list" id="alert-list"><li class="muted">Loading…</li></ul>
+      </section>
+
+      <section class="card">
+        <h3>News</h3>
+        <ul class="news-list" id="news-list"><li class="muted">Loading…</li></ul>
+      </section>
+    </div>
+  </div>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,1 @@
+"""MarketPULSE application package."""

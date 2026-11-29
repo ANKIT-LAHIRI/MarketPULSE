@@ -152,7 +152,7 @@ Dense(1,  activation='sigmoid')     →  P(Up)
 ### Installation
 
 ```bash
-git clone https://github.com/<your-username>/marketpulse.git
+git clone https://github.com/ANKIT-LAHIRI/marketpulse.git
 cd marketpulse
 
 python -m venv venv
@@ -221,10 +221,45 @@ This writes the trained model and the fitted scaler to `models/`.
 ### Run
 
 ```bash
+cp .env.example .env              # then edit it
 flask --app app run --debug
 ```
 
 Open `http://127.0.0.1:5000`.
+
+- **No MySQL?** Leave `MYSQL_HOST` empty and the app uses a local SQLite file; tables are created automatically on startup.
+- **No trained model yet?** The app still runs: it falls back to a per-ticker logistic regression and labels every prediction with the model that produced it. `GET /healthz` shows which model is active.
+- **Offline demo:** `MARKETPULSE_MOCK=1 flask --app app run` serves synthetic prices, no internet needed.
+
+### Production / Docker
+
+```bash
+docker build -t marketpulse .
+docker run -p 8000:8000 --env-file .env -v "$PWD/models:/app/models" marketpulse
+```
+
+### Tests
+
+```bash
+pip install -r requirements-dev.txt
+pytest -q
+```
+
+### API
+
+| Method | Endpoint | Auth | Description |
+|---|---|---|---|
+| GET | `/api/quote/<ticker>` | – | Latest close and daily change |
+| GET | `/api/predict/<ticker>` | – | P(up), direction, Buy/Sell/Hold, model used |
+| GET | `/api/history/<ticker>?period=6mo` | – | Close, SMA20/50, RSI, MACD for charts (`1mo`…`5y`) |
+| GET | `/api/predictions/<ticker>` | – | Stored prediction history |
+| GET | `/api/news?ticker=` | – | Headlines (NewsAPI if keyed, else Yahoo Finance) |
+| GET / POST | `/api/favourites` | ✓ | List / add watchlist tickers |
+| DELETE | `/api/favourites/<ticker>` | ✓ | Remove from watchlist |
+| GET | `/api/alerts` | ✓ | Breakout, MACD reversal, volatility alerts on the watchlist |
+| GET | `/healthz` | – | Health and active model |
+
+State-changing requests need the `X-CSRF-Token` header (the pages send it automatically).
 
 ---
 
@@ -255,20 +290,24 @@ marketpulse/
 ├── app.py                  # Flask entry point and routes
 ├── train.py                # Model training pipeline
 ├── requirements.txt
+├── requirements-dev.txt
 ├── .env.example
+├── Dockerfile
 ├── src/
-│   ├── data.py             # yfinance ingestion
-│   ├── features.py         # RSI, MACD, Stochastic, returns, scaling
+│   ├── config.py           # Settings from environment / .env
+│   ├── data.py             # yfinance ingestion, ticker validation, caching, news
+│   ├── features.py         # RSI, MACD, Stochastic, returns, windowing
 │   ├── model.py            # LSTM definition, load/save
 │   ├── predict.py          # Inference and Buy/Sell/Hold mapping
 │   ├── alerts.py           # Alert rule engine
-│   └── db.py               # MySQL access layer
+│   └── db.py               # MySQL / SQLite access layer (SQLAlchemy)
 ├── models/                 # Saved model + scaler (gitignored)
 ├── static/
-│   ├── css/
-│   └── js/
-├── templates/              # Jinja templates
-└── notebooks/              # Training and evaluation notebooks
+│   ├── css/style.css
+│   └── js/                 # app.js (shared), home.js, dashboard.js
+├── templates/              # base, index, auth, dashboard, error
+├── tests/                  # pytest suite (runs offline)
+└── notebooks/              # Research scripts: baselines, Gemini sentiment benchmark
 ```
 
 ---
@@ -315,7 +354,7 @@ Stated plainly, because knowing where a system breaks is part of the system.
 - **Sentiment is not in the model.** The news feed is displayed to the user but is *not* an input feature. Sentiment integration is future work, not a current capability.
 - **Data quality.** Yahoo Finance data has occasional gaps, split/dividend adjustment quirks, and no guarantee of point-in-time accuracy.
 - **The model cannot see events.** Earnings surprises, macro announcements, and geopolitical shocks dominate short-horizon moves and are absent from the feature set.
-- **Not hardened for production.** Rate limiting, CSRF protection, session hardening, and input validation on ticker symbols would all need attention before any public deployment.
+- **Basic hardening only.** CSRF tokens, ticker validation, password hashing, security headers and a per-IP rate limit are in place. The rate limit and data cache live in process memory, so with several workers each keeps its own; use Redis before a real public deployment.
 
 ---
 
