@@ -19,8 +19,12 @@ def _bool(name: str, default: bool = False) -> bool:
 
 def database_url() -> str:
     # MySQL if MYSQL_HOST is set, otherwise a local SQLite file
-    if os.getenv("DATABASE_URL"):
-        return os.environ["DATABASE_URL"]
+    url = os.getenv("DATABASE_URL")
+    if url:
+        # Render / Neon / Heroku give postgres:// urls, SQLAlchemy wants postgresql://
+        if url.startswith("postgres://"):
+            url = "postgresql://" + url[len("postgres://"):]
+        return url
     host = os.getenv("MYSQL_HOST")
     if host:
         user = os.getenv("MYSQL_USER", "marketpulse")

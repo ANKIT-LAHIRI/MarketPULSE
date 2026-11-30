@@ -53,6 +53,12 @@ Accuracy is 52.93% against 52.1% for always predicting "up". A 0.8-point edge on
 
 ## Running it
 
+On Render (free plan): click the button and sign in. It reads `render.yaml`, builds and deploys.
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/ANKIT-LAHIRI/MarketPULSE)
+
+The free plan has 512 MB RAM, which isn't enough for TensorFlow, so the deployed version uses the fallback model. For accounts that survive restarts, set `DATABASE_URL` to a free Postgres database (e.g. from neon.tech).
+
 With Docker (app + MySQL):
 
 ```bash
