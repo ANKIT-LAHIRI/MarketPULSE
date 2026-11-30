@@ -6,6 +6,8 @@
 
 A Flask web app that predicts whether a stock will close higher tomorrow, using a stacked LSTM trained on price history and technical indicators. It started as my final-year capstone project.
 
+**Live demo:** https://marketpulse-tjb7.onrender.com (free plan, so the first load after it's been idle can take up to a minute)
+
 In my capstone evaluation on TSLA it got **52.93%** directional accuracy. Predicting "up" every day gets about 52.1% on the same days, so the model is barely better than guessing. I kept that front and centre because it's the honest result, and most stock-prediction projects that show 90%+ accuracy have data leakage somewhere.
 
 ![Dashboard](docs/screenshots/dashboard.png)
